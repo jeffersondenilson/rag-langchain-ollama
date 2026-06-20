@@ -1,0 +1,14 @@
+streamlit
+langchain
+langchain-core
+langchain-community
+langchain-chroma
+langchain-ollama
+langchain-text-splitters
+chromadb
+sentence-transformers
+st-copy
+torch
+torchvision
+pypdf
+python-dotenv
