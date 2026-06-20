@@ -27,12 +27,11 @@ COLLECTION_NAME = "rag_pdf_collection"
 
 # Facilita a troca futura de modelos locais do Ollama.
 OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
-OLLAMA_CHAT_MODEL = os.getenv("OLLAMA_CHAT_MODEL", "granite3.1-moe:3b-instruct-q8_0")
+OLLAMA_CHAT_MODEL = os.getenv("OLLAMA_CHAT_MODEL", "")
 OLLAMA_EMBEDDING_MODEL = os.getenv("OLLAMA_EMBEDDING_MODEL", "bge-m3:567m")
 LLM_TEMPERATURE = float(os.getenv("OLLAMA_TEMPERATURE", "0.2"))
 LLM_NUM_PREDICT = int(os.getenv("OLLAMA_NUM_PREDICT", "512"))
 OLLAMA_REASONING = os.getenv("OLLAMA_REASONING", "false").lower() == "true"
-print("OLLAMA_REASONING", OLLAMA_REASONING)
 RERANKER_MODEL_ID = "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1"
 DOC_TOP_K = int(os.getenv("DOC_TOP_K", "5"))
 RANK_TOP_K = int(os.getenv("RANK_TOP_K", DOC_TOP_K))
@@ -267,9 +266,9 @@ def create_rag_chain(vector_store: Chroma, chat_history: StreamlitChatMessageHis
         question = payload["question"]
         docs = payload.get("docs", [])
 
-        print("=============")
-        print(docs_to_string(docs))
-        print("=============")
+        # print("=============")
+        # print(docs_to_string(docs))
+        # print("=============")
 
         return docs_to_string(docs)
 
@@ -383,10 +382,7 @@ if "docs_history" not in st.session_state:
 def show_docs_history(docs_with_scores):
     with st.expander("Documentos Recuperados", expanded=False):
         for idx, (doc, score) in enumerate(docs_with_scores, 1):
-            # similarity_pct = (1 - score) * 100
-
-            # Score do reranker é um float direto (0-1), não é distance
-            similarity_pct = score * 100 if score <= 1 else min(score, 100)
+            similarity_pct = score * 100
 
             col1, col2 = st.columns([0.8, 0.2])
             with col1:
@@ -419,9 +415,8 @@ if user_input := st.chat_input("Pergunte algo sobre os PDFs..."):
     st.chat_message("human").write(user_input)
 
     with st.spinner("Buscando resposta nos documentos..."):
-        # Buscar documentos AQUI (thread principal do Streamlit)
         docs_with_scores = (
-            st.session_state.vector_store.similarity_search_with_score(
+            st.session_state.vector_store.similarity_search_with_relevance_scores(
                 user_input, k=DOC_TOP_K
             )
         )
